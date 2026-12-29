@@ -4,7 +4,8 @@ const { stripTypeScriptTypes } = require('node:module');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const source = readFileSync('frontend/index.tsx','utf8');
-const js=stripTypeScriptTypes(source.slice(source.indexOf('const seen'),source.indexOf('export default')));
+const code=source.slice(source.indexOf('const seen'),source.indexOf('export default'));
+const js=stripTypeScriptTypes(code.slice(0,code.indexOf('function watchOverlayRows'))+code.slice(code.indexOf('function inspect(root)')));
 async function scenario(remaining) {
   const timers=[];
   let calls=0;
@@ -28,6 +29,16 @@ async function scenario(remaining) {
     context.replace(el);
     return el.textContent;
   }
+  const field={textContent:'Known',isConnected:true,children:[],closest:()=>null};
+  const row={matches:()=>false,querySelectorAll:()=>[field]};
+  context.translateRow(row);
+  assert.equal(field.textContent,'已有译文');
+  field.textContent='New';
+  context.translateRow(row);
+  assert.equal(field.textContent,remaining?'新增译文':'New');
+  field.textContent='Known';
+  context.translateRow({...row,matches:()=>true});
+  assert.equal(field.textContent,'Known');
   assert.equal(render('Known'),'已有译文');
   assert.equal(render('New'),remaining?'新增译文':'New');
   assert.equal(render('Unknown'),'Unknown');

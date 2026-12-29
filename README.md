@@ -1,19 +1,19 @@
-# Toast Local CN · Steam 成就通知汉化
+# Toast Local CN · Steam 成就汉化 v1.2.0 社区测试版
 
-[下载 v1.1.0 测试版](https://github.com/kuqiwwwwyzcol-bit/toast-local-cn/releases/tag/v1.1.0) · [反馈问题](https://github.com/kuqiwwwwyzcol-bit/toast-local-cn/issues)
+[下载 v1.2.0 插件](https://github.com/kuqiwwwwyzcol-bit/toast-local-cn/releases/download/v1.2.0/toast-local-cn.star) · [发布页与完整 ZIP](https://github.com/kuqiwwwwyzcol-bit/toast-local-cn/releases/tag/v1.2.0)
 
-Windows Steam 的 Millennium 插件。后台提前补译，跳杯时只查本地词库。只替换 Steam 显示的成就标题和描述，不修改游戏文件、进度或解锁状态。游戏自己绘制的通知不支持。
+Windows Steam 的 Millennium 插件。后台提前补译，跳杯时只查本地词库。游戏库的成就列表、游戏内 Shift + Tab 成就面板、玩后总结、成就侧栏和跳杯通知共用一份词库。只替换 Steam 显示的成就标题和描述，不修改游戏文件、进度或解锁状态。游戏自己绘制的通知不支持。
 
-> **从 1.0 升级前请注意**
-> 1.1 默认联网。插件把本机已安装游戏中缺少译文的英文成就文字分批发给 Google 翻译，可能包含隐藏成就的剧透。请求不附带 Steam ID、游戏 ID 或个人解锁记录。服务提供方仍可看到 IP 和请求时间。使用非官方接口，无需填 API Key，可能限流、失效或出现误译。
+> **联网补译说明**
+> 本版默认联网。插件把本机已安装游戏中缺少译文的英文成就文字分批发给 Google 翻译，可能包含隐藏成就的剧透。请求不附带 Steam ID、游戏 ID 或个人解锁记录。服务提供方仍可看到 IP 和请求时间。使用非官方接口，无需填 API Key，可能限流、失效或出现误译。
 >
 > **只想离线使用？** 首次启用前在 Steam 的 millennium/plugins 文件夹新建空文件 `toast-local-cn.offline`（不要带 .txt）。插件会跳过网络请求，已有词库仍可用。移走该文件并重启 Steam 可重新开启补译。
 
 ## 安装与升级
 
 1. 安装第三方框架 [Millennium](https://github.com/SteamClientHomebrew/Millennium)。测试环境为 Windows + Millennium 3.10.0。本插件是未签名的社区插件。
-2. 从发布页的 Assets 下载 `toast-local-cn.star`，完全退出 Steam，复制到 Steam 安装目录下的 `millennium/plugins`。从 1.0 升级时可先将旧版备份到其他目录，再替换同名文件。旧的个人版 toast-zh 请先停用。
-3. 打开 Steam，进入 Millennium 插件设置，启用「成就通知汉化」，按提示重启。保持 Steam 成就通知开启。
+2. 使用包内的 `toast-local-cn.star`，完全退出 Steam，复制到 Steam 安装目录下的 `millennium/plugins`。从 1.0 或 1.1 升级时可先将旧版备份到其他目录，再替换同名文件。请先停用旧个人版 toast-zh 和其他会同时改写列表的翻译插件。
+3. 打开 Steam，进入 Millennium 插件设置，启用「Steam 成就汉化」，按提示重启。保持 Steam 成就通知开启。
 4. 初次补译需要时间。每批最多 40 条，完成一批即写入缓存并更新词库。未完成前可能仍显示英文。可查看插件目录下 `toast-local-cn-cache.jsonl` 的大小变化。离线模式或没有缺失文本时可能不会生成文件。
 
 ## 什么时候会自动翻译？
@@ -24,7 +24,7 @@ Windows Steam 的 Millennium 插件。后台提前补译，跳杯时只查本地
 
 ## 纠正机翻或补充缺失词条
 
-下载发布页的 ZIP 包，参照 example.json，将英文原文和中文写到插件目录的 `toast-local-cn.json`，用 UTF-8 无 BOM 保存并重启。标题和描述各写一条，注意大小写和标点。已有文件请合并条目。请勿上传个人缓存。
+参照 example.json，将英文原文和中文写到插件目录的 `toast-local-cn.json`，用 UTF-8 无 BOM 保存并重启。标题和描述各写一条，注意大小写和标点。已有文件请合并条目。请勿上传个人缓存。
 
 ## 卸载与开发
 
@@ -36,4 +36,4 @@ Windows Steam 的 Millennium 插件。后台提前补译，跳杯时只查本地
 
 使用 Node.js 24 或更新版本运行 node tests/frontend.cjs，检查后台队列、重试和离线渲染。测试不调用 Steam 接口。
 
-验证记录：关闭插件联网并重启后，已验证本地缓存回读和 Steam 内置模拟通知。模拟通知的两句默认英文也通过后台队列补译。未测试所有游戏的真实解锁场景。
+本机验证了《缺氧》游戏库成就列表、库详情页和 Steam 模拟通知。Shift + Tab 已接入相同的行翻译逻辑，仍待游戏内实测。Steam 社区网页成就不在本版适配范围内。
