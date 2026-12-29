@@ -133,12 +133,12 @@ function localPairs()
  local auto=cached()
  for k,v in pairs(auto) do if not dict[k] then add(k,v) end end
  queue,head={},1
- if not offline() then
-  for k in pairs(missing) do
-   if not dict[k] and not auto[k] then queue[#queue+1]=k end
-  end
-  table.sort(queue)
+ local total=0
+ for k in pairs(missing) do
+  total=total+1
+  if not dict[k] and not auto[k] then queue[#queue+1]=k end
  end
+ table.sort(queue)
  -- Bound each IPC response even with a large local library.
  pages={}
  local page,size={},0
@@ -150,7 +150,7 @@ function localPairs()
    page,size={},0
   end
  end
- return json.encode({pairs=page,remaining=#queue,more=#pages})
+ return json.encode({pairs=page,remaining=#queue,more=#pages,total=total,offline=offline()})
 end
 ---@ffi
 ---@return string
@@ -164,7 +164,8 @@ end
 ---@ffi
 ---@return string
 function nextBatch()
- if offline() or not queue[head] then return '{"remaining":0}' end
+ if offline() then return json.encode({offline=true,remaining=#queue-head+1}) end
+ if not queue[head] then return '{"remaining":0}' end
  local url="https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=zh-CN"
  local n=0
  while n<40 and queue[head+n] do
@@ -194,5 +195,16 @@ function nextBatch()
  end)
  if not ok then return '{"retry":true}' end
  return result
+end
+---@ffi
+---@param message string
+---@return boolean
+function saveProgress(message)
+ if type(message)~="string" or #message>1000 then return false end
+ local file=io.open(pluginFile("toast-local-cn-progress.txt"),"wb")
+ if not file then return false end
+ file:write(message)
+ file:close()
+ return true
 end
 return {on_load=function() m.ready() end,on_unload=function() end}

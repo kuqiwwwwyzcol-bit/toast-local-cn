@@ -81,40 +81,135 @@ function watch(doc){
  inspect(doc);
 }
 let running=false;
+let scheduled;
+let statusText="正在扫描本机成就";
+let total=0, remaining=0;
+let updated="";
+const panels=new Set<HTMLElement>();
+
+function drawProgress(panel:HTMLElement){
+ const done=Math.max(0,total-remaining);
+ const percent=total?Math.floor(done*100/total):0;
+ panel.querySelector("[data-phase]").textContent=statusText;
+ panel.querySelector("[data-count]").textContent=total?
+  "已处理 "+done+" / "+total+" 条 · 剩余 "+remaining+" 条":
+  "正在读取本地数据";
+ panel.querySelector("[data-bar]").style.width=percent+"%";
+ panel.querySelector("[data-percent]").textContent=total?percent+"%":"—";
+ panel.querySelector("[data-time]").textContent=updated?"最近更新 "+updated:"";
+ panel.querySelector("button").disabled=running;
+}
+function updateToolbar(doc:Document){
+ const row=doc.querySelector<HTMLElement>(rowSelector);
+ let bar=doc.getElementById("toast-local-rescan");
+ if(!row||!row.getClientRects().length){bar?.remove();return}
+ if(!bar){
+  bar=doc.createElement("div");
+  bar.id="toast-local-rescan";
+  bar.style.cssText="position:fixed;right:24px;bottom:62px;display:flex;align-items:center;gap:12px;padding:8px 12px;background:#162332;color:#e2efff;border:1px solid #45627c;border-radius:6px;box-shadow:0 3px 14px #0006;font:14px sans-serif;z-index:10001;pointer-events:auto";
+  const label=doc.createElement("span");
+  const button=doc.createElement("button");
+  button.type="button";
+  button.style.cssText="display:block;padding:6px 12px;color:white;border:0;border-radius:4px;background:#146fa0;font:14px sans-serif;cursor:pointer";
+  button.textContent="重新扫描";
+  button.onclick=event=>{event.stopPropagation();void refresh()};
+  bar.append(label,button);
+  doc.body.appendChild(bar);
+ }
+ const label=bar.querySelector("span");
+ const button=bar.querySelector("button");
+ const message=total?"补译 "+(total-remaining)+" / "+total+" · "+Math.floor(100*(total-remaining)/total)+"%":statusText;
+ if(label.textContent!==message)label.textContent=message;
+ bar.title=statusText+" · "+updated;
+ button.disabled=running;
+ button.style.opacity=running?"0.65":"1";
+ const caption=running?"扫描中…":"重新扫描";
+ if(button.textContent!==caption)button.textContent=caption;
+}
+function syncToolbars(){
+ for(const ref of documents){
+  const doc=ref.deref();
+  if(!doc||doc.defaultView?.closed){documents.delete(ref);continue}
+  try{updateToolbar(doc)}catch{}
+ }
+}
+function report(message:string){
+ statusText=message;
+ syncToolbars();
+ updated=new Date().toLocaleTimeString("zh-CN",{hour12:false});
+ if(message!=="正在加载本地词库"&&typeof backend.saveProgress==="function"){
+  const done=Math.max(0,total-remaining);
+  const detail=total?"已处理 "+done+" / "+total+" 条，剩余 "+remaining+" 条（"+Math.floor(done*100/total)+"%）":"";
+  void backend.saveProgress([message,detail,"最近更新 "+new Date().toLocaleString("zh-CN")].join("\n")).catch(()=>{});
+ }
+ for(const panel of panels){
+  if(panel.isConnected)drawProgress(panel);
+  else panels.delete(panel);
+ }
+}
 async function refresh(){
  if(running)return;
+ if(scheduled)clearTimeout(scheduled);
  running=true;
+ report("正在扫描本机成就");
  let delay=600000;
  try{
-  let first=true,errors=0,more=false;
+  let first=true,errors=0,more=false,offline=false;
   for(;;){
    const raw=first?await backend.localPairs():more?await backend.localPage():await backend.nextBatch();
    const data=typeof raw==="string"?JSON.parse(raw):raw;
    if(data.retry){
-    if(++errors>=3)break;
+    if(++errors>=3){report("补译暂停 · 10 分钟后重试");break}
+    report("请求或保存失败 · "+errors*10+" 秒后重试");
     await new Promise(r=>setTimeout(r,errors*10000));
     continue;
    }
    errors=0;
-   if(first)dictionary.clear();
+   if(first){
+    dictionary.clear();
+    total=data.total??data.remaining;
+   }
+   remaining=data.remaining;
+   offline=offline||!!data.offline;
    for(const [k,v] of Object.entries(data.pairs||{}))
     if(typeof v==="string"&&k!==v)dictionary.set(k.trim(),v);
-   if(!data.more)updateOpenViews();
    first=false;
    more=!!data.more;
-   if(more)continue;
-   if(!data.remaining)break;
+   if(more){report("正在加载本地词库");continue}
+   updateOpenViews();
+   if(offline){report("纯离线模式 · 已暂停联网补译");break}
+   if(!remaining){report("本轮完成 · 约 10 分钟后重新扫描");break}
+   report("后台补译中");
    await new Promise(r=>setTimeout(r,1200));
   }
- }catch{delay=60000;console.warn("Toast Local: refresh failed")}
- finally{running=false;setTimeout(refresh,delay)}
+ }catch{delay=60000;report("词库加载失败 · 1 分钟后重试")}
+ finally{
+  running=false;
+  report(statusText);
+  scheduled=setTimeout(refresh,delay);
+ }
 }
 export default definePlugin(()=>{
  void refresh();
  watch(document);
+ setInterval(syncToolbars,900);
  try{watchOverlayRows()}catch{console.warn("Toast Local: overlay hook unavailable")}
  const attach=p=>{try{watch(p.window?.document??p.document)}catch{}};
  setInterval(()=>{try{for(const p of window.g_PopupManager.GetPopups())attach(p)}catch{}},600);
  Millennium.AddWindowCreateHook?.(p=>{try{watch(p.window?.document??p.document)}catch{}});
- return {title:"Steam 成就汉化",content:<div>游戏库成就列表、Shift + Tab 和跳杯通知共用本地词库。默认通过 Google 在后台补译缺失的英文成就。跳杯只读本地词库。关闭联网请在 plugins 下创建 toast-local-cn.offline 并重启。</div>};
+ return {title:"Steam 成就汉化",content:
+  <div style={{padding:"16px",fontSize:"14px",lineHeight:"1.7",maxWidth:"580px"}}
+   ref={panel=>{if(panel){panels.add(panel);drawProgress(panel)}}}>
+   <div style={{fontSize:"18px",fontWeight:600}}>补译进度 · v1.2.2</div>
+   <div style={{display:"flex",justifyContent:"space-between",marginTop:"14px"}}>
+    <span data-phase=""/><strong data-percent="" style={{color:"#72dfca"}}/>
+   </div>
+   <div style={{height:"8px",background:"#445363",borderRadius:"6px",margin:"10px 0"}}>
+    <div data-bar="" style={{height:"100%",background:"#65d8c1",borderRadius:"6px"}}/>
+   </div>
+   <div data-count=""/><div data-time="" style={{opacity:0.75}}/>
+   <button type="button" onClick={()=>void refresh()} style={{margin:"14px 0",padding:"7px 16px",cursor:"pointer"}}>重新扫描</button>
+   <div>统计本机成就文本和两条模拟通知。名称与描述分开计数，相同文字合并。专名可能保留英文。</div>
+   <p>默认使用 Google 后台补译。仅使用本地词库时，在 plugins 下创建 toast-local-cn.offline 并重启。</p>
+  </div>};
 });

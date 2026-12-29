@@ -1,6 +1,6 @@
-# Toast Local CN · Steam 成就汉化 v1.2.0 社区测试版
+# Toast Local CN · Steam 成就汉化 v1.2.2 社区测试版
 
-[下载 v1.2.0 插件](https://github.com/kuqiwwwwyzcol-bit/toast-local-cn/releases/download/v1.2.0/toast-local-cn.star) · [发布页与完整 ZIP](https://github.com/kuqiwwwwyzcol-bit/toast-local-cn/releases/tag/v1.2.0)
+[下载 v1.2.2 插件](https://github.com/kuqiwwwwyzcol-bit/toast-local-cn/releases/download/v1.2.2/toast-local-cn.star) · [发布页与完整 ZIP](https://github.com/kuqiwwwwyzcol-bit/toast-local-cn/releases/tag/v1.2.2)
 
 Windows Steam 的 Millennium 插件。后台提前补译，跳杯时只查本地词库。游戏库的成就列表、游戏内 Shift + Tab 成就面板、玩后总结、成就侧栏和跳杯通知共用一份词库。只替换 Steam 显示的成就标题和描述，不修改游戏文件、进度或解锁状态。游戏自己绘制的通知不支持。
 
@@ -12,9 +12,19 @@ Windows Steam 的 Millennium 插件。后台提前补译，跳杯时只查本地
 ## 安装与升级
 
 1. 安装第三方框架 [Millennium](https://github.com/SteamClientHomebrew/Millennium)。测试环境为 Windows + Millennium 3.10.0。本插件是未签名的社区插件。
-2. 使用包内的 `toast-local-cn.star`，完全退出 Steam，复制到 Steam 安装目录下的 `millennium/plugins`。从 1.0 或 1.1 升级时可先将旧版备份到其他目录，再替换同名文件。请先停用旧个人版 toast-zh 和其他会同时改写列表的翻译插件。
+2. 使用包内的 `toast-local-cn.star`，完全退出 Steam，复制到 Steam 安装目录下的 `millennium/plugins`。从旧版升级时可先将旧版备份到其他目录，再替换同名文件。请先停用旧个人版 toast-zh 和其他会同时改写列表的翻译插件。
 3. 打开 Steam，进入 Millennium 插件设置，启用「Steam 成就汉化」，按提示重启。保持 Steam 成就通知开启。
 4. 初次补译需要时间。每批最多 40 条，完成一批即写入缓存并更新词库。未完成前可能仍显示英文。可查看插件目录下 `toast-local-cn-cache.jsonl` 的大小变化。离线模式或没有缺失文本时可能不会生成文件。
+
+## 查看进度与重新扫描
+
+打开 Steam 游戏库，选择游戏并进入「我的成就」。列表右下角显示已处理条数、总数和百分比。当前任务结束后可点击「重新扫描」，立即检查新增或缺失的译文。插件目录下的 `toast-local-cn-progress.txt` 会记录最近更新时间、剩余条数和重试状态。
+
+标题和描述分开计数，相同文本合并。统计包含本地已有译文及两条模拟通知文案。100% 表示本轮队列处理完毕，专名等内容仍可能保留英文。
+
+## 清空自动翻译缓存
+
+完全退出 Steam，移走 `millennium/plugins/toast-local-cn-cache.jsonl`。如需重置进度记录，可一并移走 `toast-local-cn-progress.txt`。保留插件本体和自定义词库，重启 Steam 后会按联网设置重新补译。
 
 ## 什么时候会自动翻译？
 

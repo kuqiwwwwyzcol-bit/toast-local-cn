@@ -24,6 +24,11 @@ async function scenario(remaining) {
   await context.refresh();
   assert.equal(calls,remaining?2:0);
   assert.equal(timers.at(-1),600000);
+  assert.equal(vm.runInContext('remaining',context),0);
+  assert.match(vm.runInContext('statusText',context),/本轮完成/);
+  const parts={};
+  context.drawProgress({querySelector:key=>parts[key]??={style:{}}});
+  if(remaining)assert.equal(parts['[data-percent]'].textContent,'100%');
   function render(textContent,isConnected=true){
     const el={textContent,isConnected,children:[]};
     context.replace(el);

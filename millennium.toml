@@ -1,7 +1,7 @@
 [plugin]
 id = "toast-local-cn"
 name = "Steam 成就汉化"
-version = "1.2.0"
+version = "1.2.2"
 author = "Toast Local contributors"
 description = "默认通过 Google 后台补译已安装游戏的成就文字，成就列表、游戏内面板和跳杯共用离线词库。"
 [backend]
