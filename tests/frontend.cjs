@@ -1,0 +1,38 @@
+// Node 24+. No Steam, account, network or achievement APIs required.
+const { readFileSync } = require('node:fs');
+const { stripTypeScriptTypes } = require('node:module');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const source = readFileSync('frontend/index.tsx','utf8');
+const js=stripTypeScriptTypes(source.slice(source.indexOf('const seen'),source.indexOf('export default')));
+async function scenario(remaining) {
+  const timers=[];
+  let calls=0;
+  const context={
+    console, document:{}, backend:{
+      localPairs: async()=>({pairs:{'Known':'已有译文'},remaining}),
+      nextBatch: async()=>{
+        calls++;
+        if(calls===1) return '{"retry":true}';
+        return JSON.stringify({pairs:{'New':'新增译文'},remaining:0});
+      }
+    },
+    setTimeout(fn,ms){timers.push(ms);if(ms<60000)queueMicrotask(fn)}
+  };
+  vm.runInNewContext(js,context);
+  await context.refresh();
+  assert.equal(calls,remaining?2:0);
+  assert.equal(timers.at(-1),600000);
+  function render(textContent,isConnected=true){
+    const el={textContent,isConnected,children:[]};
+    context.replace(el);
+    return el.textContent;
+  }
+  assert.equal(render('Known'),'已有译文');
+  assert.equal(render('New'),remaining?'新增译文':'New');
+  assert.equal(render('Unknown'),'Unknown');
+  assert.equal(render('Known',false),'Known');
+  assert.equal(render('已有中文'),'已有中文');
+  assert.equal(calls,remaining?2:0);
+}
+Promise.all([scenario(0),scenario(1)]).then(()=>console.log('PASS: offline, retry, background update, local-only rendering'));

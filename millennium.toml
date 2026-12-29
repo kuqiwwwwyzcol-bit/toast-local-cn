@@ -1,9 +1,9 @@
 [plugin]
 id = "toast-local-cn"
 name = "成就通知汉化"
-version = "1.0.0"
+version = "1.1.0"
 author = "Toast Local contributors"
-description = "自动翻译英文成就通知，本地词库，支持自定义译文。"
+description = "默认通过 Google 后台补译已安装游戏的成就文字，跳杯时离线查询。"
 [backend]
 entry = "backend/main.lua"
 sources = ["backend/**/*.lua"]

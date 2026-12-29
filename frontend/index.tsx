@@ -30,14 +30,40 @@ function watch(doc){
  }).observe(doc,{childList:true,subtree:true,characterData:true});
  inspect(doc);
 }
+let running=false;
+async function refresh(){
+ if(running)return;
+ running=true;
+ let delay=600000;
+ try{
+  let first=true,errors=0,more=false;
+  for(;;){
+   const raw=first?await backend.localPairs():more?await backend.localPage():await backend.nextBatch();
+   const data=typeof raw==="string"?JSON.parse(raw):raw;
+   if(data.retry){
+    if(++errors>=3)break;
+    await new Promise(r=>setTimeout(r,errors*10000));
+    continue;
+   }
+   errors=0;
+   if(first)dictionary.clear();
+   for(const [k,v] of Object.entries(data.pairs||{}))
+    if(typeof v==="string"&&k!==v)dictionary.set(k.trim(),v);
+   if(first)inspect(document);
+   first=false;
+   more=!!data.more;
+   if(more)continue;
+   if(!data.remaining){inspect(document);break;}
+   await new Promise(r=>setTimeout(r,1200));
+  }
+ }catch{delay=60000;console.warn("Toast Local: refresh failed")}
+ finally{running=false;setTimeout(refresh,delay)}
+}
 export default definePlugin(()=>{
- backend.localPairs().then(raw=>{
- for(const [k,v] of Object.entries(typeof raw==="string"?JSON.parse(raw):raw))if(typeof v==="string")dictionary.set(k.trim(),v);
- inspect(document);
- }).catch(()=>console.warn("Toast Local: dictionary unavailable"));
+ void refresh();
  watch(document);
  const attach=p=>{try{watch(p.window?.document??p.document)}catch{}};
  setInterval(()=>{try{for(const p of window.g_PopupManager.GetPopups())attach(p)}catch{}},600);
  Millennium.AddWindowCreateHook?.(p=>{try{watch(p.window?.document??p.document)}catch{}});
- return {title:"成就通知汉化",content:<div>自动读取本地 Steam 词库。未收录的成就保留原文。</div>};
+ return {title:"成就通知汉化",content:<div>默认通过 Google 在后台补译缺失的英文成就。跳杯只读本地词库。关闭联网请在 plugins 下创建 toast-local-cn.offline 并重启。</div>};
 });
